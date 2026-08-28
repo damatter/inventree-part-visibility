@@ -1,0 +1,4 @@
+recursive-include src/part_visibility/templates *.html
+recursive-include src/part_visibility/static *.js
+include src/part_visibility/py.typed
+
