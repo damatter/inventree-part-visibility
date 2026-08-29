@@ -1,4 +1,6 @@
 const PART_VISIBILITY_URL = "/plugin/part-visibility/";
+let websiteChangesPending = false;
+let websiteSyncInFlight = false;
 
 export function openPartVisibility() {
     window.location.assign(PART_VISIBILITY_URL);
@@ -101,6 +103,119 @@ function showToast(message, failed) {
     }, 4200);
 }
 
+function markWebsiteSyncNeeded() {
+    websiteChangesPending = true;
+    const button = document.querySelector("[data-sync-button]");
+    const secondary = button ? button.querySelector("[data-sync-secondary]") : null;
+    if (secondary && !button.classList.contains("is-saving")) {
+        secondary.textContent = "Changes are waiting to be published";
+    }
+}
+
+function resetSyncButton(button, primaryText, secondaryText) {
+    button.disabled = false;
+    button.classList.remove("is-saving");
+    const primary = button.querySelector("[data-sync-primary]");
+    const secondary = button.querySelector("[data-sync-secondary]");
+    if (primary) {
+        primary.textContent = primaryText;
+    }
+    if (secondary) {
+        secondary.textContent = secondaryText;
+    }
+}
+
+async function submitWebsiteSync(form) {
+    const button = form.querySelector("[data-sync-button]");
+    if (!button || button.disabled || websiteSyncInFlight) {
+        return;
+    }
+
+    const primary = button.querySelector("[data-sync-primary]");
+    const secondary = button.querySelector("[data-sync-secondary]");
+    const primaryText = primary ? primary.textContent : "Sync to Website";
+    const secondaryText = "Publish the latest active-part catalog now";
+
+    websiteSyncInFlight = true;
+    button.disabled = true;
+    button.classList.add("is-saving");
+    if (primary) {
+        primary.textContent = "Starting Sync";
+    }
+    if (secondary) {
+        secondary.textContent = "Sending the request securely to AWS";
+    }
+
+    try {
+        const response = await window.fetch(form.action, {
+            method: "POST",
+            body: new FormData(form),
+            credentials: "same-origin",
+            keepalive: true,
+            headers: {"Accept": "application/json"}
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(payload.error || "The website sync could not be queued.");
+        }
+
+        websiteChangesPending = false;
+        if (primary) {
+            primary.textContent = "Sync Queued";
+        }
+        if (secondary) {
+            secondary.textContent = "The website should update shortly";
+        }
+        showToast(payload.message || "Website sync queued.", false);
+
+        const cooldown = Math.max(1, Number(payload.cooldown_seconds) || 60);
+        window.setTimeout(() => {
+            resetSyncButton(button, primaryText, secondaryText);
+        }, cooldown * 1000);
+    } catch (error) {
+        resetSyncButton(button, primaryText, secondaryText);
+        showToast(error.message || "The website sync could not be queued.", true);
+    } finally {
+        websiteSyncInFlight = false;
+    }
+}
+
+function queueWebsiteSyncOnLeave(form) {
+    if (
+        !form ||
+        form.dataset.syncConfigured !== "1" ||
+        !window.FormData ||
+        !websiteChangesPending ||
+        websiteSyncInFlight
+    ) {
+        return;
+    }
+
+    const payload = new FormData(form);
+    payload.set("reason", "page-leave");
+
+    if (navigator.sendBeacon) {
+        try {
+            if (navigator.sendBeacon(form.action, payload)) {
+                websiteChangesPending = false;
+                return;
+            }
+        } catch (error) {
+            void error;
+        }
+    }
+
+    if (window.fetch) {
+        websiteChangesPending = false;
+        window.fetch(form.action, {
+            method: "POST",
+            body: payload,
+            credentials: "same-origin",
+            keepalive: true
+        }).catch(() => {});
+    }
+}
+
 async function submitToggle(form) {
     const row = form.closest("[data-part-row]");
     const button = form.querySelector("[data-toggle-button]");
@@ -126,6 +241,7 @@ async function submitToggle(form) {
         const active = Boolean(payload.active);
         setRowState(row, active);
         updateSummary(previous, active);
+        markWebsiteSyncNeeded();
         showToast(payload.message || "Website visibility updated.", false);
     } catch (error) {
         setRowState(row, previous);
@@ -159,6 +275,13 @@ function initializePartVisibility() {
     }
 
     page.addEventListener("submit", (event) => {
+        const syncForm = event.target.closest("[data-sync-form]");
+        if (syncForm && window.fetch && window.FormData) {
+            event.preventDefault();
+            submitWebsiteSync(syncForm);
+            return;
+        }
+
         const form = event.target.closest("[data-toggle-form]");
         if (!form || !window.fetch || !window.FormData) {
             return;
@@ -186,6 +309,14 @@ function initializePartVisibility() {
             }
         });
     }
+
+    const syncForm = document.querySelector("[data-sync-form]");
+    window.addEventListener("pagehide", () => queueWebsiteSyncOnLeave(syncForm));
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            queueWebsiteSyncOnLeave(syncForm);
+        }
+    });
 }
 
 if (document.readyState === "loading") {

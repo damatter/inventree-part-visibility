@@ -42,11 +42,15 @@ class PluginTests(unittest.TestCase):
 
         self.assertEqual(plugin.NAME, "PartVisibility")
         self.assertEqual(plugin.SLUG, "part-visibility")
-        self.assertEqual(plugin.VERSION, "0.1.1")
+        self.assertEqual(plugin.VERSION, "0.2.0")
         self.assertEqual(plugin.AUTHOR, "Matt Dick")
         self.assertEqual(plugin.MIN_VERSION, "1.3.2")
         self.assertEqual(plugin.MAX_VERSION, "1.3.99")
         self.assertEqual(plugin.control_panel_url, "/plugin/part-visibility/")
+        self.assertEqual(
+            plugin.website_sync_url,
+            "/plugin/part-visibility/sync/",
+        )
 
     def test_urls_include_list_toggle_and_public_script(self) -> None:
         module = import_plugin_module()
@@ -83,7 +87,7 @@ class PluginTests(unittest.TestCase):
 
         self.assertEqual(
             [route.name for route in routes],
-            ["ui-script", "toggle-part-active", "part-list"],
+            ["ui-script", "website-sync", "toggle-part-active", "part-list"],
         )
         self.assertTrue(routes[0].callback.auth_exempt)
 
@@ -97,13 +101,13 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(spotlight["title"], "Website Parts")
         self.assertEqual(
             spotlight["source"],
-            "/plugin/part-visibility/ui.js:openPartVisibility?v=0.1.1",
+            "/plugin/part-visibility/ui.js:openPartVisibility?v=0.2.0",
         )
         self.assertEqual(dashboard["title"], "Website Parts")
         self.assertEqual(dashboard["options"], {"width": 3, "height": 2})
         self.assertEqual(
             dashboard["source"],
-            "/plugin/part-visibility/ui.js:renderVisibilityShortcut?v=0.1.1",
+            "/plugin/part-visibility/ui.js:renderVisibilityShortcut?v=0.2.0",
         )
         self.assertEqual(plugin.get_ui_navigation_items(object(), {}), [])
 

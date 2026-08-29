@@ -36,6 +36,7 @@
         }
         .hero h1 { margin: 0 0 8px; font-size: clamp(29px, 4vw, 44px); line-height: 1.06; }
         .hero p { max-width: 720px; margin: 0; color: #d9e9ed; font-size: 16px; line-height: 1.55; }
+        .hero-tools { display: grid; gap: 11px; }
         .summary { display: grid; grid-template-columns: repeat(3, minmax(92px, 1fr)); gap: 9px; }
         .summary-card { min-width: 106px; padding: 13px 15px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 11px; background: rgb(255 255 255 / 9%); }
         .summary-card span { display: block; color: #d9e9ed; font-size: 11px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
@@ -56,6 +57,14 @@
         .button:hover { background: #125b66; }
         .button.secondary { color: #294354; background: #e7edf0; }
         .button.secondary:hover { background: #dbe4e8; }
+        .sync-form { margin: 0; }
+        .sync-button { display: grid; width: 100%; min-height: 58px; padding: 9px 15px; border: 1px solid rgb(255 255 255 / 28%); border-radius: 11px; color: #173044; background: #f4c95d; box-shadow: 0 4px 14px rgb(0 0 0 / 14%); cursor: pointer; text-align: center; }
+        .sync-button:hover { background: #ffda76; }
+        .sync-button:disabled { opacity: .58; cursor: not-allowed; }
+        .sync-button strong, .sync-button small { display: block; }
+        .sync-button strong { font-size: 15px; font-weight: 900; letter-spacing: .045em; text-transform: uppercase; }
+        .sync-button small { margin-top: 3px; color: #405463; font-size: 11px; font-weight: 700; }
+        .sync-button.is-saving { background: #f7d987; }
         .results-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 2px 11px; color: #61717c; font-size: 13px; }
         .results-bar strong { color: #173044; }
         .parts-list { display: grid; gap: 12px; }
@@ -137,6 +146,7 @@
         .dialog-footer strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         @media (max-width: 1100px) {
             .hero { grid-template-columns: 1fr; }
+            .hero-tools { max-width: 540px; }
             .summary { max-width: 540px; }
             .filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .part-row { grid-template-columns: 144px minmax(240px, 1fr) minmax(220px, .8fr); }
@@ -179,10 +189,28 @@
             <h1 id="page-title">Website Parts</h1>
             <p>Review every part by photo, then choose whether it should be shown on your website. Filters and sorting stay in place while you work.</p>
         </div>
-        <div class="summary" aria-label="Filtered part totals">
-            <div class="summary-card"><span>Matching</span><strong>{{ summary.total_count }}</strong></div>
-            <div class="summary-card"><span>Shown</span><strong data-summary-shown>{{ summary.active_count }}</strong></div>
-            <div class="summary-card"><span>Hidden</span><strong data-summary-hidden>{{ summary.inactive_count }}</strong></div>
+        <div class="hero-tools">
+            <div class="summary" aria-label="Filtered part totals">
+                <div class="summary-card"><span>Matching</span><strong>{{ summary.total_count }}</strong></div>
+                <div class="summary-card"><span>Shown</span><strong data-summary-shown>{{ summary.active_count }}</strong></div>
+                <div class="summary-card"><span>Hidden</span><strong data-summary-hidden>{{ summary.inactive_count }}</strong></div>
+            </div>
+            {% if can_change_parts %}
+            <form class="sync-form" method="post" action="{{ website_sync_url }}" data-sync-form data-sync-configured="{% if website_sync_configured %}1{% else %}0{% endif %}">
+                {% csrf_token %}
+                <input type="hidden" name="q" value="{{ filters.query }}">
+                <input type="hidden" name="category" value="{{ filters.category_id|default:'' }}">
+                <input type="hidden" name="cascade" value="{% if filters.cascade %}1{% else %}0{% endif %}">
+                <input type="hidden" name="status" value="{{ filters.status }}">
+                <input type="hidden" name="sort" value="{{ filters.sort }}">
+                <input type="hidden" name="page_size" value="{{ filters.page_size }}">
+                <input type="hidden" name="page" value="{{ page_obj.number }}">
+                <button class="sync-button" type="submit" data-sync-button{% if not website_sync_configured %} disabled{% endif %}>
+                    <strong data-sync-primary>Sync to Website</strong>
+                    <small data-sync-secondary>{% if website_sync_configured %}Publish the latest active-part catalog now{% else %}AWS sync is not configured on this server{% endif %}</small>
+                </button>
+            </form>
+            {% endif %}
         </div>
     </section>
 

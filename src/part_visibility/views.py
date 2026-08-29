@@ -2,9 +2,18 @@
 
 from __future__ import annotations
 
+import json
+import logging
+import os
+import uuid
 from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlencode
+
+logger = logging.getLogger(__name__)
+
+WEBSITE_SYNC_FUNCTION_ENV = "WEBSITE_SYNC_LAMBDA_ARN"
+WEBSITE_SYNC_COOLDOWN_SECONDS = 60
 
 SORT_OPTIONS: dict[str, tuple[str, tuple[str, ...]]] = {
     "name": ("Name A-Z", ("name", "IPN", "pk")),
@@ -130,6 +139,22 @@ def _part_summary(parts):
     )
 
 
+def _website_sync_function() -> str:
+    """Return the configured Lambda function name or ARN."""
+
+    return os.environ.get(WEBSITE_SYNC_FUNCTION_ENV, "").strip()
+
+
+def _website_sync_region() -> str:
+    """Use the normal AWS region variables, with the deployed region as fallback."""
+
+    return (
+        os.environ.get("AWS_REGION", "").strip()
+        or os.environ.get("AWS_DEFAULT_REGION", "").strip()
+        or "ca-central-1"
+    )
+
+
 def ui_script(request):
     """Serve the small UI module directly from the installed package."""
 
@@ -226,6 +251,7 @@ def part_list(request, plugin):
             "plugin_title": plugin.TITLE,
             "plugin_version": plugin.VERSION,
             "control_panel_url": plugin.control_panel_url,
+            "website_sync_url": plugin.website_sync_url,
             "ui_script_url": plugin.ui_script_url,
             "parts": page_obj.object_list,
             "page_obj": page_obj,
@@ -245,6 +271,7 @@ def part_list(request, plugin):
             "page_sizes": PAGE_SIZES,
             "summary": summary,
             "can_change_parts": _can_access_parts(request.user, "change"),
+            "website_sync_configured": bool(_website_sync_function()),
         }
         response = render(
             request,
@@ -253,6 +280,129 @@ def part_list(request, plugin):
         )
         response["Cache-Control"] = "no-store"
         return response
+
+    return authenticated_view(request)
+
+
+def request_website_sync(request, plugin):
+    """Queue the configured catalog Lambda without waiting for the export."""
+
+    from django.contrib import messages
+    from django.contrib.auth.decorators import login_required
+    from django.core.cache import cache
+    from django.core.exceptions import PermissionDenied
+    from django.http import JsonResponse
+    from django.shortcuts import redirect
+    from django.utils import timezone
+    from django.views.decorators.http import require_POST
+
+    def reply(message: str, *, status: int, success: bool):
+        if _accepts_json(request):
+            key = "message" if success else "error"
+            response = JsonResponse({key: message}, status=status)
+            response["Cache-Control"] = "no-store"
+            return response
+
+        if success:
+            messages.success(request, message)
+        else:
+            messages.error(request, message)
+        filters = PartListFilters.from_mapping(request.POST)
+        return redirect(_redirect_url(plugin.control_panel_url, filters.query_string()))
+
+    @login_required
+    @require_POST
+    def authenticated_view(request):
+        if not _can_access_parts(request.user, "change"):
+            raise PermissionDenied("You do not have permission to publish parts.")
+
+        function_name = _website_sync_function()
+        if not function_name:
+            return reply(
+                "Website sync is not configured on the InvenTree server.",
+                status=503,
+                success=False,
+            )
+
+        request_id = uuid.uuid4().hex
+        cooldown_key = f"{plugin.SLUG}:website-sync-cooldown"
+        if not cache.add(
+            cooldown_key,
+            request_id,
+            timeout=WEBSITE_SYNC_COOLDOWN_SECONDS,
+        ):
+            return reply(
+                "A website sync was already requested recently. Please wait a minute.",
+                status=429,
+                success=False,
+            )
+
+        event = {
+            "source": "inventree-part-visibility",
+            "action": "sync-website",
+            "requestId": request_id,
+            "requestedAt": timezone.now().isoformat(),
+            "pluginVersion": plugin.VERSION,
+        }
+
+        try:
+            import boto3
+            from botocore.config import Config
+
+            client = boto3.client(
+                "lambda",
+                region_name=_website_sync_region(),
+                config=Config(
+                    connect_timeout=3,
+                    read_timeout=10,
+                    retries={"max_attempts": 2, "mode": "standard"},
+                ),
+            )
+            result = client.invoke(
+                FunctionName=function_name,
+                InvocationType="Event",
+                Payload=json.dumps(event, separators=(",", ":")).encode("utf-8"),
+            )
+        except Exception:
+            cache.delete(cooldown_key)
+            logger.exception("Could not queue the website catalog Lambda")
+            return reply(
+                "The website sync could not be queued. Check the InvenTree server logs.",
+                status=502,
+                success=False,
+            )
+
+        if int(result.get("StatusCode", 0)) != 202:
+            cache.delete(cooldown_key)
+            logger.error(
+                "Lambda did not accept asynchronous website sync: status=%s",
+                result.get("StatusCode"),
+            )
+            return reply(
+                "AWS did not accept the website sync request.",
+                status=502,
+                success=False,
+            )
+
+        message = (
+            "Website sync queued. The catalog and CloudFront cache should update shortly."
+        )
+        if _accepts_json(request):
+            response = JsonResponse(
+                {
+                    "message": message,
+                    "status": "queued",
+                    "request_id": request_id,
+                    "cooldown_seconds": WEBSITE_SYNC_COOLDOWN_SECONDS,
+                },
+                status=202,
+            )
+            response["Cache-Control"] = "no-store"
+            return response
+
+        messages.success(request, message)
+        filters = PartListFilters.from_mapping(request.POST)
+        return redirect(_redirect_url(plugin.control_panel_url, filters.query_string()))
 
     return authenticated_view(request)
 

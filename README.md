@@ -14,6 +14,10 @@ use that flag to decide whether a part appears on an external website.
 - 25, 50, or 100 parts per page.
 - A large one-click **Shown on website / Hidden from website** toggle on every
   unlocked part.
+- A prominent **Sync to Website** button which securely queues the catalog
+  Lambda without waiting for it to finish.
+- One best-effort background sync when the user leaves after changing parts,
+  with the normal hourly AWS schedule remaining as a fallback.
 - Native InvenTree Part view/change permissions are enforced.
 - Locked parts are visible but cannot be changed.
 - Dashboard and spotlight-search shortcuts for quick access.
@@ -28,13 +32,13 @@ use that flag to decide whether a part appears on an external website.
 Use this pinned source URL in the plugin installer:
 
 ```text
-git+https://github.com/damatter/inventree-part-visibility.git@0.1.1
+git+https://github.com/damatter/inventree-part-visibility.git@0.2.0
 ```
 
 The equivalent `plugins.txt` entry is:
 
 ```text
-inventree-part-visibility @ git+https://github.com/damatter/inventree-part-visibility.git@0.1.1
+inventree-part-visibility @ git+https://github.com/damatter/inventree-part-visibility.git@0.2.0
 ```
 
 Leave InvenTree's separate version field blank because the Git tag pins the
@@ -57,9 +61,30 @@ dashboard integration and layout as the Reporting plugin.
 Users need the native Part **view** role to open the page and the native Part
 **change** role to use the toggles. Superusers retain full access.
 
+## Website sync configuration
+
+The manual sync is configured entirely through the InvenTree server
+environment. The AWS credentials must belong to a dedicated IAM identity with
+only `lambda:InvokeFunction` permission on the catalog function. Do not store
+the secret key in plugin settings or source control.
+
+```env
+AWS_ACCESS_KEY_ID=replace-with-the-dedicated-key
+AWS_SECRET_ACCESS_KEY=replace-with-the-dedicated-secret
+AWS_DEFAULT_REGION=ca-central-1
+WEBSITE_SYNC_LAMBDA_ARN=arn:aws:lambda:ca-central-1:ACCOUNT_ID:function:dicor-catalog-sync
+```
+
+Recreate the InvenTree server container after changing its environment; a
+plain container restart does not load new environment values. The plugin sends
+an asynchronous Lambda invocation and reports **Sync queued**. The existing
+hourly schedule remains unchanged. The exit-time request uses the browser's
+background-delivery mechanism and is necessarily best-effort, so it does not
+replace the hourly fallback.
+
 ## Compatibility
 
-Version 0.1.1 targets InvenTree 1.3.x and has been checked against the 1.3.5
+Version 0.2.0 targets InvenTree 1.3.x and has been checked against the 1.3.5
 Part model, category tree, image helpers, permissions, URL mixin, and UI mixin.
 
 ## Development

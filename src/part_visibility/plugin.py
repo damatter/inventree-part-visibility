@@ -11,7 +11,7 @@ class PartVisibilityPlugin(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
     SLUG = "part-visibility"
     TITLE = "Part Visibility"
     DESCRIPTION = "Visual website visibility manager for InvenTree parts"
-    VERSION = "0.1.1"
+    VERSION = "0.2.0"
     AUTHOR = "Matt Dick"
     MIN_VERSION = "1.3.2"
     MAX_VERSION = "1.3.99"
@@ -29,6 +29,12 @@ class PartVisibilityPlugin(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
 
         return f"{self.control_panel_url}ui.js?v={self.VERSION}"
 
+    @property
+    def website_sync_url(self) -> str:
+        """Return the server-side manual catalog sync address."""
+
+        return f"{self.control_panel_url}sync/"
+
     def ui_source(self, function_name: str) -> str:
         """Return an InvenTree remote-component source with cache busting."""
 
@@ -42,6 +48,7 @@ class PartVisibilityPlugin(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
 
         return [
             path("ui.js", auth_exempt(self.ui_script_view), name="ui-script"),
+            path("sync/", self.website_sync_view, name="website-sync"),
             path(
                 "part/<int:part_id>/active/",
                 self.toggle_part_active_view,
@@ -63,6 +70,13 @@ class PartVisibilityPlugin(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
         from .views import toggle_part_active
 
         return toggle_part_active(request, self, part_id)
+
+    def website_sync_view(self, request):
+        """Queue the configured website catalog Lambda."""
+
+        from .views import request_website_sync
+
+        return request_website_sync(request, self)
 
     def ui_script_view(self, request):
         """Serve the browser helper without relying on collectstatic."""
