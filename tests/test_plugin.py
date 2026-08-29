@@ -42,7 +42,7 @@ class PluginTests(unittest.TestCase):
 
         self.assertEqual(plugin.NAME, "PartVisibility")
         self.assertEqual(plugin.SLUG, "part-visibility")
-        self.assertEqual(plugin.VERSION, "0.1.0")
+        self.assertEqual(plugin.VERSION, "0.1.1")
         self.assertEqual(plugin.AUTHOR, "Matt Dick")
         self.assertEqual(plugin.MIN_VERSION, "1.3.2")
         self.assertEqual(plugin.MAX_VERSION, "1.3.99")
@@ -97,13 +97,13 @@ class PluginTests(unittest.TestCase):
         self.assertEqual(spotlight["title"], "Website Parts")
         self.assertEqual(
             spotlight["source"],
-            "/plugin/part-visibility/ui.js:openPartVisibility?v=0.1.0",
+            "/plugin/part-visibility/ui.js:openPartVisibility?v=0.1.1",
         )
         self.assertEqual(dashboard["title"], "Website Parts")
         self.assertEqual(dashboard["options"], {"width": 3, "height": 2})
         self.assertEqual(
             dashboard["source"],
-            "/plugin/part-visibility/ui.js:renderVisibilityShortcut?v=0.1.0",
+            "/plugin/part-visibility/ui.js:renderVisibilityShortcut?v=0.1.1",
         )
         self.assertEqual(plugin.get_ui_navigation_items(object(), {}), [])
 

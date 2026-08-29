@@ -19,14 +19,15 @@ export function renderVisibilityShortcut(target, context) {
     link.style.justifyContent = "center";
     link.style.boxSizing = "border-box";
     link.style.width = "100%";
+    link.style.maxWidth = "100%";
     link.style.height = "100%";
     link.style.minHeight = "44px";
-    link.style.padding = "0.5rem";
-    link.style.borderRadius = "0.45rem";
-    link.style.background = "#176b78";
+    link.style.padding = "0.45rem";
+    link.style.borderRadius = "0.35rem";
+    link.style.background = "#1971c2";
     link.style.color = "#fff";
     link.style.fontSize = "0.875rem";
-    link.style.fontWeight = "700";
+    link.style.fontWeight = "600";
     link.style.lineHeight = "1.2";
     link.style.textAlign = "center";
     link.style.textDecoration = "none";
@@ -192,4 +193,3 @@ if (document.readyState === "loading") {
 } else {
     initializePartVisibility();
 }
-

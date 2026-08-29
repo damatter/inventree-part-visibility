@@ -28,13 +28,13 @@ use that flag to decide whether a part appears on an external website.
 Use this pinned source URL in the plugin installer:
 
 ```text
-git+https://github.com/damatter/inventree-part-visibility.git@0.1.0
+git+https://github.com/damatter/inventree-part-visibility.git@0.1.1
 ```
 
 The equivalent `plugins.txt` entry is:
 
 ```text
-inventree-part-visibility @ git+https://github.com/damatter/inventree-part-visibility.git@0.1.0
+inventree-part-visibility @ git+https://github.com/damatter/inventree-part-visibility.git@0.1.1
 ```
 
 Leave InvenTree's separate version field blank because the Git tag pins the
@@ -50,12 +50,16 @@ Open the page directly at `/plugin/part-visibility/`, search for **Website
 Parts** with InvenTree's spotlight search, or add the optional **Website Parts**
 dashboard shortcut.
 
+To add the dashboard button, open the InvenTree dashboard menu, choose **Add
+widget**, search for **Website Parts**, and add it. The button uses the same
+dashboard integration and layout as the Reporting plugin.
+
 Users need the native Part **view** role to open the page and the native Part
 **change** role to use the toggles. Superusers retain full access.
 
 ## Compatibility
 
-Version 0.1.0 targets InvenTree 1.3.x and has been checked against the 1.3.5
+Version 0.1.1 targets InvenTree 1.3.x and has been checked against the 1.3.5
 Part model, category tree, image helpers, permissions, URL mixin, and UI mixin.
 
 ## Development
@@ -65,4 +69,3 @@ python -m unittest discover -s tests -v
 python -m ruff check .
 python -m build
 ```
-

@@ -28,6 +28,8 @@ class AssetTests(unittest.TestCase):
         source = SCRIPT.read_text(encoding="utf-8")
 
         self.assertIn("renderVisibilityShortcut(target, context)", source)
+        self.assertIn('link.style.maxWidth = "100%"', source)
+        self.assertIn('link.style.background = "#1971c2"', source)
         self.assertIn('headers: {"Accept": "application/json"}', source)
         self.assertIn("new FormData(form)", source)
         self.assertIn("aria-pressed", source)

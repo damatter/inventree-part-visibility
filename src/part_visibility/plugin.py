@@ -11,7 +11,7 @@ class PartVisibilityPlugin(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
     SLUG = "part-visibility"
     TITLE = "Part Visibility"
     DESCRIPTION = "Visual website visibility manager for InvenTree parts"
-    VERSION = "0.1.0"
+    VERSION = "0.1.1"
     AUTHOR = "Matt Dick"
     MIN_VERSION = "1.3.2"
     MAX_VERSION = "1.3.99"

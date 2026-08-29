@@ -118,6 +118,18 @@ def _redirect_url(base_url: str, query: str) -> str:
     return f"{base_url}?{query}" if query else base_url
 
 
+def _part_summary(parts):
+    """Count matching parts without colliding with the Part.active field."""
+
+    from django.db.models import Count, Q
+
+    return parts.aggregate(
+        total_count=Count("pk"),
+        active_count=Count("pk", filter=Q(active=True)),
+        inactive_count=Count("pk", filter=Q(active=False)),
+    )
+
+
 def ui_script(request):
     """Serve the small UI module directly from the installed package."""
 
@@ -139,7 +151,7 @@ def part_list(request, plugin):
     from django.contrib.auth.decorators import login_required
     from django.core.exceptions import PermissionDenied
     from django.core.paginator import Paginator
-    from django.db.models import Count, Q
+    from django.db.models import Q
     from django.shortcuts import render
 
     @login_required
@@ -186,11 +198,7 @@ def part_list(request, plugin):
         elif filters.status == "inactive":
             parts = parts.filter(active=False)
 
-        summary = parts.aggregate(
-            total=Count("pk"),
-            active=Count("pk", filter=Q(active=True)),
-            inactive=Count("pk", filter=Q(active=False)),
-        )
+        summary = _part_summary(parts)
         parts = parts.order_by(*SORT_OPTIONS[filters.sort][1])
 
         paginator = Paginator(parts, filters.page_size)

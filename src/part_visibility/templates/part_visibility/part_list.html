@@ -180,9 +180,9 @@
             <p>Review every part by photo, then choose whether it should be shown on your website. Filters and sorting stay in place while you work.</p>
         </div>
         <div class="summary" aria-label="Filtered part totals">
-            <div class="summary-card"><span>Matching</span><strong>{{ summary.total }}</strong></div>
-            <div class="summary-card"><span>Shown</span><strong data-summary-shown>{{ summary.active }}</strong></div>
-            <div class="summary-card"><span>Hidden</span><strong data-summary-hidden>{{ summary.inactive }}</strong></div>
+            <div class="summary-card"><span>Matching</span><strong>{{ summary.total_count }}</strong></div>
+            <div class="summary-card"><span>Shown</span><strong data-summary-shown>{{ summary.active_count }}</strong></div>
+            <div class="summary-card"><span>Hidden</span><strong data-summary-hidden>{{ summary.inactive_count }}</strong></div>
         </div>
     </section>
 
@@ -237,7 +237,7 @@
     </form>
 
     <div class="results-bar">
-        <span>Showing <strong>{% if summary.total %}{{ page_obj.start_index }}-{{ page_obj.end_index }}{% else %}0{% endif %}</strong> of <strong>{{ summary.total }}</strong> matching parts</span>
+        <span>Showing <strong>{% if summary.total_count %}{{ page_obj.start_index }}-{{ page_obj.end_index }}{% else %}0{% endif %}</strong> of <strong>{{ summary.total_count }}</strong> matching parts</span>
         {% if not can_change_parts %}<span>You have view-only Part access.</span>{% endif %}
     </div>
 
