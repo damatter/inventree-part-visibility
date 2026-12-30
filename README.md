@@ -1,5 +1,9 @@
 # InvenTree Part Visibility
 
+> **Replaced by [Parts Sheet](https://github.com/damatter/inventree-parts-sheet).** Its
+> **Visible** column and **Sync to website** button do the same job on the same Active
+> flag. This plugin is kept working but is no longer needed.
+
 Part Visibility provides one visual screen for reviewing every InvenTree part
 and changing its native **Active** flag. It is designed for installations which
 use that flag to decide whether a part appears on an external website.
@@ -32,13 +36,13 @@ use that flag to decide whether a part appears on an external website.
 Use this pinned source URL in the plugin installer:
 
 ```text
-git+https://github.com/damatter/inventree-part-visibility.git@0.2.0
+git+https://github.com/damatter/inventree-part-visibility.git@0.3.0
 ```
 
 The equivalent `plugins.txt` entry is:
 
 ```text
-inventree-part-visibility @ git+https://github.com/damatter/inventree-part-visibility.git@0.2.0
+inventree-part-visibility @ git+https://github.com/damatter/inventree-part-visibility.git@0.3.0
 ```
 
 Leave InvenTree's separate version field blank because the Git tag pins the
@@ -84,8 +88,8 @@ replace the hourly fallback.
 
 ## Compatibility
 
-Version 0.2.0 targets InvenTree 1.3.x and has been checked against the 1.3.5
-Part model, category tree, image helpers, permissions, URL mixin, and UI mixin.
+Version 0.3.0 runs on InvenTree 1.3.2 through 1.8.x and has been checked against
+the 1.3.5 and 1.8.0 Part model, category tree, image helpers, permissions, URL mixin, and UI mixin.
 
 ## Development
 
