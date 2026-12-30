@@ -11,10 +11,10 @@ class PartVisibilityPlugin(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
     SLUG = "part-visibility"
     TITLE = "Part Visibility"
     DESCRIPTION = "Visual website visibility manager for InvenTree parts"
-    VERSION = "0.2.0"
+    VERSION = "0.3.0"
     AUTHOR = "Matt Dick"
     MIN_VERSION = "1.3.2"
-    MAX_VERSION = "1.3.99"
+    MAX_VERSION = "1.8.99"
     LICENSE = "MIT"
 
     @property
